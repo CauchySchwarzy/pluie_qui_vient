@@ -160,9 +160,10 @@ function synth(){
 }
 function detail(){
   const x=S[sel];if(!x)return;
-  let t=hm(x.t)+' – '+hm(new Date(x.t.getTime()+9e5))+' : '+Math.round(x.p*100)+' % de risque'+(x.c>=0&&x.p>=0.3?', pluie '+CLS[x.c][0]:'')+'. ';
-  t+='<span class="bd m">M</span> '+(x.wm?mm(x.mm)+' mm':'sec')+' · <span class="bd r">R</span> '+(x.ra?(x.ra.p>=0.4?'pluie ('+Math.round(x.ra.p*100)+' %)':'sec ('+Math.round(x.ra.p*100)+' %)'):lastR?'trop loin pour le radar':'indisponible')+'. ';
-  if(x.agree===true)t+='Les deux concordent.';else if(x.agree===false)t+='Les deux divergent : moins sûr.';
+  let t=hm(x.t)+' – '+hm(new Date(x.t.getTime()+9e5))+' : '+Math.round(x.p*100)+' % de risque'+(x.c>=0&&x.p>=0.3?', pluie '+CLS[x.c][0]:'')+'.';
+  if(x.agree===true)t+=' Les deux concordent.';else if(x.agree===false)t+=' Les deux divergent : moins sûr.';
+  t+='<br><span class="bd m">M</span> Modèle : '+(x.wm?mm(x.mm)+' mm':'sec');
+  t+='<br><span class="bd r">R</span> Radar : '+(x.ra?(x.ra.p>=0.4?'pluie':'sec')+' ('+Math.round(x.ra.p*100)+' %)':lastR?'trop loin pour le radar':'indisponible');
   $('qd').innerHTML=t; // uniquement des nombres et textes fixes
 }
 for(const b of document.querySelectorAll('.fold'))b.addEventListener('click',()=>{const d=b.closest('details');d.open=false;d.scrollIntoView({block:'nearest',behavior:'smooth'});d.querySelector('summary').focus({preventScroll:true})});
