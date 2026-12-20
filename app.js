@@ -8,7 +8,7 @@ const DIRS=['du nord','du nord-est',"de l'est",'du sud-est','du sud',"du sud-oue
 const dirTxt=d=>DIRS[Math.round((+d||0)/45)%8];
 const arrow=d=>'<s style="transform:rotate('+((+d||0)+180)+'deg)" aria-hidden="true">↑</s>';
 const MODELS=['meteofrance_seamless','icon_seamless','ecmwf_ifs025'];
-let pos=null,lastQ=null,rv=null,map=null,me=null,layers=[],cur=0,anim=null;
+let pos=null,lastQ=null,lastH=null,lastR=null,sel=null,S=[],rv=null,map=null,me=null,layers=[],cur=0,anim=null;
 
 function save(p){try{localStorage.setItem('pluie-pos',JSON.stringify(p))}catch(e){}}
 function saved(){try{return JSON.parse(localStorage.getItem('pluie-pos'))}catch(e){return null}}
@@ -90,7 +90,8 @@ function analyse(g,g0,geo,t,t0){
 
 function verdict(r){
   const q=lastQ||[],wetQ=i=>q[i]&&q[i].v>=0.1;
-  if(!r){$('rad').textContent='Radar indisponible pour le moment.';$('rfc').innerHTML='';$('conf').textContent='Fiez-vous à la colonne « Accord » ci-dessous.';return}
+  lastR=r;sel=null;
+  if(!r){$('rad').textContent='Radar indisponible pour le moment : le graphique n’utilise que le modèle.';synth();return}
   let s;
   if(r.here.p>=0.5)s='Il pleut sur vous ('+Nowcast.label(r.here.lv)+').';
   else if(r.best)s='Pluie la plus proche à '+Math.max(1,Math.round(r.best.d))+' km '+TOWARD[ang8(r.best.dx,r.best.dy)]+'.';
@@ -99,23 +100,73 @@ function verdict(r){
   const moving=r.score>=0.4&&r.kmh>=5;
   if(r.best||r.here.p>0)s+=moving?' Elle se déplace '+VERS[r.dir]+' à '+Math.round(r.kmh)+' km/h.':r.score>=0.4?' Elle se déplace peu.':' Déplacement difficile à mesurer.';
   $('rad').textContent=s+' Image d’il y a '+r.ago+' min.';
-  // bandeau de prévision radar
-  const first=r.fc.find(f=>f.p>=0.4);
-  $('rfc').innerHTML='<p>'+(first?(first.m===0?'Pluie en cours d’après le radar':'Pluie probable dans '+first.m+' min environ ('+hm(new Date(Date.now()+first.m*6e4))+')')+'.':'Pas de pluie attendue d’ici 1 h 30 d’après le radar.')+'</p>'+
-    '<div class="strip">'+r.fc.map(f=>'<div><i style="opacity:'+(0.08+f.p*0.92).toFixed(2)+'"></i><span>'+(f.m?'+'+f.m:'0')+'</span><b>'+Math.round(f.p*100)+'</b></div>').join('')+'</div><p class="note" style="margin-top:4px">Dans … minutes : probabilité de pluie en %.</p>';
-  // croisement radar / modèle sur la prochaine heure
-  const qFirst=q.findIndex(x=>x.v>=0.1),mFirst=qFirst<0?null:Math.max(0,Math.round((q[qFirst].t-Date.now())/6e4));
-  const rFirst=first?first.m:null;
+  r.moving=moving;r.near=!!(r.best||r.here.p>0);
+  synth();
+}
+
+/* ---------- Synthèse modèle + radar, par quart d'heure ---------- */
+const CLS=[['faible','#8cc8ff'],['modérée','#1f7ae0'],['forte','#0b3f8f'],['très forte','#7a3fd0']];
+const clsModel=v=>{const r=v*4;return v<0.1?-1:r<2.5?0:r<7.6?1:r<30?2:3}; // mm en 15 min -> mm/h
+const clsRadar=lv=>{const k=lv-Nowcast.RAIN;return k<0?-1:k<10?0:k<20?1:k<30?2:3};
+function radarAt(r,m){ // prévision radar interpolée à m minutes
+  if(!r||m>97)return null;
+  const fc=r.fc;let i=0;while(i<fc.length-2&&fc[i+1].m<m)i++;
+  const a=fc[i],b=fc[i+1],t=Math.min(1,Math.max(0,(m-a.m)/(b.m-a.m)));
+  return {p:a.p+(b.p-a.p)*t,lv:(t<0.5?a:b).lv};
+}
+function hourProb(t){
+  const H=lastH,s=t/1000;if(!H)return 0;
+  for(let i=0;i<H.time.length;i++)if(s>=H.time[i]&&s<H.time[i]+3600)return Math.min(100,Math.max(0,+H.precipitation_probability[i]||0))/100;
+  return 0;
+}
+function synth(){
+  const q=lastQ;if(!q||!q.length)return;
+  const now=Date.now(),r=lastR;
+  S=q.map(x=>{
+    const m=Math.max(0,(x.t-now)/6e4+7.5),ph=hourProb(x.t),wm=x.v>=0.1;
+    const pm=wm?Math.max(ph,0.45+Math.min(0.35,x.v*0.5)):Math.min(ph,0.3); // avis du modèle : 0,1 mm -> 50 %, 1 mm -> 80 %
+    const ra=radarAt(r,m);let p=pm,agree=null;
+    if(ra){const w=Math.max(0.2,0.8-0.6*m/90);p=w*ra.p+(1-w)*pm;agree=(ra.p>=0.4)===wm}
+    const cm=clsModel(x.v),cr=ra&&ra.p>=0.4?clsRadar(ra.lv):-1;
+    let c=cr>=0&&(m<=60||cm<0)?cr:cm>=0?cm:-1;
+    if(c<0&&p>=0.3)c=0;
+    return {t:x.t,m,p,mm:x.v,wm,ra,agree,c,cm,cr};
+  });
+  // texte principal
+  const pct=x=>Math.round(x.p*100)+' %',first=S.findIndex(x=>x.p>=0.55),maybe=S.findIndex(x=>x.p>=0.3);
+  let txt;
+  if(first===0){const end=S.findIndex(x=>x.p<0.55);txt=end<0?'Il pleut, et ça continue pendant au moins 2 h.':'Il pleut en ce moment, accalmie vers '+hm(S[end].t)+'.'}
+  else if(first>0)txt='Pluie probable vers '+hm(S[first].t)+' ('+pct(S[first])+(S[first].c>=0?', '+CLS[S[first].c][0]:'')+').';
+  else if(maybe>=0)txt='Risque de pluie vers '+hm(S[maybe].t)+' ('+pct(S[maybe])+'), incertain.';
+  else txt='Pas de pluie prévue avant '+hm(new Date(S[S.length-1].t.getTime()+9e5))+'.';
+  $('now').textContent=txt;
+  if(sel===null||sel>=S.length)sel=first>=0?first:maybe>=0?maybe:0;
+  const col=c=>c>=0?CLS[c][1]:'#9db3c6';
+  let h='<div class="sl"></div>'+S.map((x,i)=>'<button type="button" class="col'+(i===sel?' on':'')+'" data-i="'+i+'" aria-label="'+hm(x.t)+' : '+pct(x)+'"><span class="pc">'+(x.p>=0.05?Math.round(x.p*100):'0')+'</span><span class="bw"><i class="'+(x.agree===false?'x':'')+'" style="--c:'+col(x.c)+';height:'+Math.max(2,x.p*100).toFixed(0)+'%"></i></span></button>').join('');
+  h+='<div class="sl"></div>'+S.map((x,i)=>'<div class="tk">'+(i%2?'':hm(x.t))+'</div>').join('');
+  h+='<div class="sl">Modèle</div>'+S.map(x=>'<div class="dt"><i class="'+(x.wm?'y':'')+'" style="--c:'+col(x.cm)+'"></i></div>').join('');
+  h+='<div class="sl">Radar</div>'+S.map(x=>x.ra?'<div class="dt"><i class="'+(x.ra.p>=0.4?'y':'')+'" style="--c:'+col(x.cr)+'"></i></div>':'<div class="dt">–</div>').join('');
+  $('syn').innerHTML=h;
+  detail();
+  // fiabilité : accord des deux sources sur les quarts d'heure couverts par le radar
+  if(!r){$('conf').textContent='Sans radar, fiez-vous à la colonne « Accord » ci-dessous.';return}
+  const both=S.filter(x=>x.agree!==null),off=both.filter(x=>!x.agree).length;
   let c,k='ok';
-  if(rFirst===null&&(mFirst===null||mFirst>60))c='Radar et modèle d’accord : pas de pluie dans l’heure.';
-  else if(rFirst===0&&mFirst===0)c='Radar et modèle d’accord : il pleut.';
-  else if(rFirst!==null&&mFirst!==null&&Math.abs(rFirst-mFirst)<=30)c='Radar et modèle d’accord : pluie vers '+hm(new Date(Date.now()+Math.min(rFirst,mFirst)*6e4))+'.';
-  else if(rFirst!==null&&(mFirst===null||mFirst-rFirst>30)){c='Le radar voit de la pluie arriver plus tôt que le modèle. Pour la prochaine heure, le radar est en général plus fiable.';k='ko'}
-  else if(mFirst!==null&&mFirst<=60&&rFirst===null){c=r.best&&r.best.d<=30?'Le modèle prévoit de la pluie ; le radar en voit à proximité sans qu’elle vienne droit sur vous. Possible.':'Le modèle prévoit de la pluie, mais le radar n’en voit pas à proximité : elle devrait se former sur place, c’est plus incertain.';k='ko'}
-  else{c='Radar et modèle divergent : prudence.';k='ko'}
-  if(!moving&&(r.best||r.here.p>0))c+=' (Déplacement de la pluie peu net : prévision radar moins sûre.)';
+  if(!off)c='Radar et modèle concordent sur les '+both.length+' quarts d’heure : prévision fiable.';
+  else if(off<=2){c='Radar et modèle concordent sur l’essentiel, avec un petit décalage d’horaire (barres hachurées).';k=''}
+  else{c='Radar et modèle divergent sur '+off+' quarts d’heure : prévision incertaine. Pour la première heure, le radar est en général plus fiable.';k='ko'}
+  if(r.near&&!r.moving)c+=' Déplacement de la pluie peu net : radar moins sûr.';
   $('conf').innerHTML='<span class="'+k+'">'+c+'</span>';
 }
+function detail(){
+  const x=S[sel];if(!x)return;
+  let t=hm(x.t)+' – '+hm(new Date(x.t.getTime()+9e5))+' : '+Math.round(x.p*100)+' % de risque'+(x.c>=0&&x.p>=0.3?', pluie '+CLS[x.c][0]:'')+'. ';
+  t+='Modèle : '+(x.wm?mm(x.mm)+' mm':'sec')+'. Radar : '+(x.ra?(x.ra.p>=0.4?'pluie ('+Math.round(x.ra.p*100)+' %)':'sec ('+Math.round(x.ra.p*100)+' %)'):lastR?'trop loin pour le radar':'indisponible')+'. ';
+  if(x.agree===true)t+='Les deux concordent.';else if(x.agree===false)t+='Les deux divergent : moins sûr.';
+  $('qd').textContent=t;
+}
+$('syn').addEventListener('click',e=>{const b=e.target.closest('.col');if(!b)return;sel=+b.dataset.i;
+  for(const c of $('syn').querySelectorAll('.col'))c.classList.toggle('on',c===b);detail()});
 
 function showFrame(i){
   if(!layers.length)return;
@@ -155,17 +206,7 @@ function draw(d,m){
   // quarts d'heure non encore terminés
   const mq=d.minutely_15,q=[];
   mq.time.forEach((t,i)=>{if(t+900>nowS&&q.length<8)q.push({t:new Date(t*1000),v:+mq.precipitation[i]||0})});
-  if(q.length){
-    const max=Math.max(1,...q.map(x=>x.v));
-    $('q').innerHTML=q.map(x=>'<div class="'+(x.v>=2?'h':x.v>=0.1?'r':'')+'" style="height:'+Math.max(2,x.v/max*100)+'%">'+(x.v>=0.1?'<span>'+mm(x.v)+'</span>':'')+'</div>').join('');
-    $('qt').innerHTML=q.map((x,i)=>'<div>'+(i%2?'':hm(x.t))+'</div>').join('');
-    const first=q.findIndex(x=>x.v>=0.1);let s;
-    if(first===-1)s='Pas de pluie prévue avant '+hm(new Date(q[q.length-1].t.getTime()+9e5))+'.';
-    else if(first===0){const end=q.findIndex(x=>x.v<0.1);s=end===-1?'Il pleut, et ça continue pendant au moins 2 h.':'Il pleut en ce moment, accalmie vers '+hm(q[end].t)+'.'}
-    else s='Pluie attendue vers '+hm(q[first].t)+'.';
-    $('now').textContent=s;
-  }
-  lastQ=q;
+  lastQ=q;lastH=d.hourly;sel=null;synth();
 
   // accord des modèles, par heure
   const agree={};

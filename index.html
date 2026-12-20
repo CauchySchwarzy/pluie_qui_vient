@@ -32,11 +32,23 @@ section{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16p
 h2{font-size:18px;margin:0 0 2px}
 .lead{font-size:clamp(19px,4.5vw,24px);font-weight:600;margin:0 0 14px;line-height:1.25}
 .note{color:var(--sub);font-size:14px;margin:8px 0 0}
-.bars{display:flex;align-items:flex-end;gap:4px;height:150px;border-bottom:2px solid var(--line);padding-top:18px}
-.bars div{flex:1;background:var(--dry);border-radius:5px 5px 0 0;min-height:4px;position:relative}
-.bars div.r{background:var(--rain)}.bars div.h{background:var(--heavy)}
-.bars span{position:absolute;bottom:100%;left:-4px;right:-4px;text-align:center;font-size:13px;font-weight:600}
-.ticks{display:flex;gap:4px}.ticks div{flex:1;text-align:center;font-size:13px;color:var(--sub);padding-top:4px;white-space:nowrap}
+.syn{display:grid;grid-template-columns:3.9em repeat(8,minmax(0,1fr));column-gap:4px;align-items:center}
+.syn .sl{font-size:13px;color:var(--sub)}
+.col{background:none;border:0;padding:0;min-height:0;border-radius:6px 6px 0 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:150px;color:var(--ink);cursor:pointer}
+.col.on{background:var(--dry)}
+.col .pc{font-size:13px;font-weight:600;text-align:center;line-height:1.6}
+.bw{height:112px;display:flex;align-items:flex-end;border-bottom:2px solid var(--line)}
+.bw i{display:block;width:100%;min-height:3px;border-radius:5px 5px 0 0;background:var(--c)}
+.bw i.x{background:repeating-linear-gradient(135deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 30%,transparent) 5px 9px)}
+.tk{font-size:13px;color:var(--sub);text-align:center;white-space:nowrap;padding:4px 0 2px}
+.dt{display:grid;place-items:center;height:24px;color:var(--sub);font-size:13px}
+.dt i{width:13px;height:13px;border-radius:50%;border:2px solid var(--sub);box-sizing:border-box}
+.dt i.y{border-color:var(--c);background:var(--c)}
+#qd{margin:10px 0 0;font-size:15px;background:var(--dry);border-radius:8px;padding:8px 12px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub);margin-top:10px}
+.leg span{display:inline-flex;align-items:center;gap:5px}
+.leg i{width:14px;height:14px;border-radius:3px;background:var(--c)}
+.leg i.x{background:repeating-linear-gradient(135deg,#1f7ae0 0 3px,transparent 3px 6px);border:1px solid #1f7ae0}
 .row{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3.2em 2.2em 4.4em;align-items:center;gap:8px;font-size:15px;padding:3px 0;font-variant-numeric:tabular-nums}
 .row.hd{color:var(--sub);font-size:13px;border-bottom:1px solid var(--line)}
 .row.day{display:block;font-weight:600;padding-top:10px}
@@ -48,20 +60,20 @@ h2{font-size:18px;margin:0 0 2px}
 .tp{text-align:right;font-weight:600}
 .wd{text-align:right;white-space:nowrap}.wd s{text-decoration:none;display:inline-block;color:var(--sub)}
 .wd.g{color:#c0392b;font-weight:600}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ctl{display:flex;gap:8px;margin-top:16px}
+.ctl>button{flex:none;padding:0 14px}
+.city{display:flex;flex:1 1 auto;min-width:0}
+.city input{flex:1 1 auto;min-width:0;width:100%;border-radius:10px 0 0 10px;border-right:0}
+.city button{flex:none;width:48px;padding:0;border-radius:0 10px 10px 0;display:grid;place-items:center;background:#4aa3ff;color:#fff}
 button,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
 button{background:#fff;color:#123a5c;border:0;padding:0 16px;font-weight:600;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-input{border:1px solid #6d8aa3;padding:0 12px;flex:1 1 160px;background:#fff;color:#0d2133}
+input{border:1px solid #6d8aa3;padding:0 12px;background:#fff;color:#0d2133}
 #err{color:#ffd9d9;margin:10px 0 0}#err:empty{display:none}
 #upd{text-align:center}
 .radar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;background:var(--dry);border-radius:10px;padding:12px 14px;margin:0 0 16px}
 .radar b{font-size:13px;color:var(--sub);font-weight:600;padding-top:2px}
 .radar p{margin:0}
-.strip{display:flex;gap:3px;margin-top:8px}
-.strip div{flex:1;text-align:center;font-size:12px;line-height:1.2}
-.strip i{display:block;height:22px;border-radius:4px;background:var(--rain);margin-bottom:3px}
-.strip span{display:block;color:var(--sub)}.strip b{font-weight:600;white-space:nowrap}
 @media(max-width:420px){.radar{grid-template-columns:1fr}}
 .radar .ok{color:light-dark(#1d7a3a,#6fd08f);font-weight:600}.radar .ko{color:light-dark(#b3261e,#ff8a80);font-weight:600}
 #map{height:min(60vh,380px);border-radius:10px;background:var(--dry);z-index:0}
@@ -71,7 +83,7 @@ input{border:1px solid #6d8aa3;padding:0 12px;flex:1 1 160px;background:#fff;col
 #rtime{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 footer{color:var(--sub);font-size:13px;text-align:center;padding:0 16px 30px}
 footer a{color:inherit}
-@media(prefers-reduced-motion:no-preference){.bars div,.fill{transition:height .4s,width .4s}}
+@media(prefers-reduced-motion:no-preference){.bw i,.fill{transition:height .4s,width .4s}}
 </style>
 </head>
 <body>
@@ -84,8 +96,10 @@ footer a{color:inherit}
   </div>
   <form class="ctl" id="f">
     <button type="button" id="loc">Ma position</button>
-    <input id="city" type="search" placeholder="Ou une ville (ex. Nantes)" aria-label="Ville">
-    <button type="submit">Chercher</button>
+    <span class="city">
+      <input id="city" type="search" placeholder="Autre ville" aria-label="Autre ville" enterkeyhint="search">
+      <button type="submit" id="go" aria-label="Valider la ville" title="Valider"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </span>
   </form>
   <p id="err"></p>
 </header>
@@ -93,14 +107,16 @@ footer a{color:inherit}
   <section>
     <h2>Les 2 prochaines heures</h2>
     <p class="lead" id="now">—</p>
-    <div class="radar">
+    <div class="syn" id="syn"></div>
+    <p id="qd"></p>
+    <div class="leg">
+      <span><i style="--c:#8cc8ff"></i>faible</span><span><i style="--c:#1f7ae0"></i>modérée</span><span><i style="--c:#0b3f8f"></i>forte</span><span><i style="--c:#7a3fd0"></i>très forte</span><span><i class="x"></i>sources en désaccord</span>
+    </div>
+    <div class="radar" style="margin-top:16px">
       <b>Radar</b><p id="rad">Lecture du radar…</p>
-      <b>Prévision radar</b><div id="rfc"></div>
       <b>Fiabilité</b><p id="conf">—</p>
     </div>
-    <div class="bars" id="q"></div>
-    <div class="ticks" id="qt"></div>
-    <p class="note">Barres : pluie prévue par quart d'heure par le modèle Météo-France, en millimètres (bleu foncé : averse forte, plus de 2 mm en 15 min). Prévision radar : la page mesure le déplacement de la pluie sur la dernière demi-heure d'images radar et le prolonge ; la probabilité baisse avec l'échéance car l'incertitude grandit. Elle anticipe bien une pluie qui arrive, mal une averse qui se forme sur place.</p>
+    <p class="note">Hauteur des barres : probabilité de pluie par quart d'heure, qui combine le modèle Météo-France et la prévision radar. Le radar compte davantage dans la première heure, le modèle ensuite. Quand les deux sont d'accord, la probabilité va vers 0 ou 100 % ; quand ils divergent, elle reste au milieu et la barre est hachurée. Couleur : intensité de la pluie prévue. Touchez une barre pour le détail. Points : ce que prévoit chaque source (plein = pluie, vide = sec, – = pas de prévision radar au-delà de 1 h 30).</p>
   </section>
   <section>
     <h2>Radar des 2 dernières heures</h2>
