@@ -92,7 +92,9 @@ input{border:1px solid #6d8aa3;padding:0 12px;background:#fff;color:#0d2133}
 .play{display:flex;align-items:center;gap:12px;margin-top:10px}
 .play button{background:#123a5c;color:#fff}
 .play input{flex:1;min-height:44px;accent-color:#1f7ae0;border:0;padding:0;background:none}
-#rtime{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+#rtime{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;min-width:8.2em;text-align:right}
+#rtime.fc{color:#13997a}
+#map.fc{outline:3px dashed #13997a;outline-offset:-3px}
 footer{color:var(--sub);font-size:13px;text-align:center;padding:0 16px 30px}
 footer a{color:inherit}
 @media(prefers-reduced-motion:no-preference){.bw i,.fill{transition:height .4s,width .4s}}
@@ -140,8 +142,8 @@ footer a{color:inherit}
     </details>
   </section>
   <section>
-    <h2>Radar des 2 dernières heures</h2>
-    <p class="note" style="margin:0 0 10px">Le point rouge, c'est vous. Faites défiler ou lancez l'animation pour voir dans quel sens la pluie se déplace.</p>
+    <h2>Radar : 2 dernières heures et prévision</h2>
+    <p class="note" style="margin:0 0 10px">Le point rouge, c'est vous. Faites défiler ou lancez l'animation. Après l'image la plus récente viennent 1 h 30 de prévision (cadre vert) : la pluie actuelle est déplacée selon son mouvement mesuré, avec les couleurs d'intensité du graphique, de plus en plus floue car de plus en plus incertaine. Elle ne montre pas les averses qui se formeront sur place.</p>
     <div id="map"></div>
     <div class="play">
       <button type="button" id="pb">Animer</button>

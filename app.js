@@ -8,7 +8,7 @@ const DIRS=['du nord','du nord-est',"de l'est",'du sud-est','du sud',"du sud-oue
 const dirTxt=d=>DIRS[Math.round((+d||0)/45)%8];
 const arrow=d=>'<s style="transform:rotate('+((+d||0)+180)+'deg)" aria-hidden="true">↑</s>';
 const MODELS=['meteofrance_seamless','icon_seamless','ecmwf_ifs025'];
-let pos=null,lastQ=null,lastH=null,lastR=null,sel=null,S=[],rv=null,map=null,me=null,layers=[],cur=0,anim=null;
+let frames=[],pos=null,lastQ=null,lastH=null,lastR=null,sel=null,S=[],rv=null,map=null,me=null,layers=[],cur=0,anim=null;
 
 function save(p){try{localStorage.setItem('pluie-pos',JSON.stringify(p))}catch(e){}}
 function saved(){try{return JSON.parse(localStorage.getItem('pluie-pos'))}catch(e){return null}}
@@ -45,7 +45,33 @@ async function radarGrid(f,geo){
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)
     jobs.push(img(rv.host+f.path+'/256/7/'+(geo.tx+i)+'/'+(geo.ty+j)+'/2/0_0.png').then(im=>g.drawImage(im,i*256,j*256)));
   await Promise.all(jobs);
-  return Nowcast.grid(g.getImageData(0,0,768,768).data,768,768);
+  const d=g.getImageData(0,0,768,768);
+  const grid=Nowcast.grid(d.data,768,768);
+  // copie pour les images de prévision : seulement la vraie pluie, aux couleurs d'intensité du graphique
+  const rgb=CLS.map(c=>[1,3,5].map(k=>parseInt(c[1].slice(k,k+2),16)));
+  for(let i=0;i<grid.length;i++){
+    const k=clsRadar(grid[i]),o=i*4;
+    if(k<0){d.data[o+3]=0;continue}
+    d.data[o]=rgb[k][0];d.data[o+1]=rgb[k][1];d.data[o+2]=rgb[k][2];d.data[o+3]=255;
+  }
+  const rain=document.createElement('canvas');rain.width=rain.height=768;rain.getContext('2d').putImageData(d,0,0);
+  return {grid,rain};
+}
+// Images « futures » : la dernière image radar déplacée selon le mouvement mesuré, de plus en plus floue
+function addForecast(base,geo,t,vx,vy){
+  if(!window.L||!map)return;
+  const n=256*128,ll=(X,Y)=>[Math.atan(Math.sinh(Math.PI*(1-2*Y/n)))*180/Math.PI,X/n*360-180];
+  for(let m=10;m<=90;m+=10){
+    const c=document.createElement('canvas');c.width=c.height=768;
+    const x=c.getContext('2d');
+    x.filter='blur('+((3+0.12*m)/geo.km/2).toFixed(1)+'px)'; // flou = marge d'incertitude de la prévision R
+    x.drawImage(base,0,0);
+    const X0=geo.tx*256+vx*m,Y0=geo.ty*256+vy*m;
+    layers.push(L.imageOverlay(c.toDataURL('image/png'),[ll(X0,Y0+768),ll(X0+768,Y0)],{opacity:0}).addTo(map));
+    frames.push({time:t+m*60,fc:true});
+  }
+  if(me)me.bringToFront();
+  $('rng').max=layers.length-1;
 }
 
 async function radar(){
@@ -61,8 +87,9 @@ async function radar(){
     const geo={tx:Math.floor(px/256)-1,ty:Math.floor(py/256)-1};
     geo.cx=px-geo.tx*256;geo.cy=py-geo.ty*256;geo.km=40075.017*Math.cos(lat)/n;
     const last=fr[fr.length-1],old=fr[fr.length-4];
-    const [g,g0]=await Promise.all([radarGrid(last,geo),radarGrid(old,geo)]);
-    r=analyse(g,g0,geo,last.time,old.time);
+    const [a,a0]=await Promise.all([radarGrid(last,geo),radarGrid(old,geo)]);
+    r=analyse(a.grid,a0.grid,geo,last.time,old.time);
+    try{addForecast(a.rain,geo,last.time,r.vx,r.vy)}catch(e){console.warn('prévision carte',e)}
   }catch(e){console.warn('radar',e)}
   verdict(r);
 }
@@ -85,7 +112,7 @@ function analyse(g,g0,geo,t,t0){
   const steps=[0,10,20,30,40,50,60,75,90];
   const fc=Nowcast.forecast(g,W,W,cx,cy,vx,vy,km,steps.map(m=>m+ago)).map((f,i)=>({...f,m:steps[i]}));
   const here=Nowcast.forecast(g,W,W,cx,cy,0,0,km,[0])[0];
-  return {best,kmh,dir:ang8(vx,vy),score:mv.score,fc,here,ago,lvHere:g[Math.round(cy)*W+Math.round(cx)]};
+  return {best,kmh,vx,vy,dir:ang8(vx,vy),score:mv.score,fc,here,ago,lvHere:g[Math.round(cy)*W+Math.round(cx)]};
 }
 
 function verdict(r){
@@ -171,9 +198,10 @@ $('syn').addEventListener('click',e=>{const b=e.target.closest('.col');if(!b)ret
 
 function showFrame(i){
   if(!layers.length)return;
-  layers[cur]&&layers[cur].setOpacity(0);cur=i;layers[i].setOpacity(0.75);
-  const f=rv.frames[i];$('rng').value=i;
-  $('rtime').textContent=hm(new Date(f.time*1000));
+  layers[cur]&&layers[cur].setOpacity(0);cur=i;
+  const f=frames[i];layers[i].setOpacity(f.fc?0.85:0.75);$('rng').value=i;
+  $('rtime').textContent=hm(new Date(f.time*1000))+(f.fc?' prévision':'');
+  $('rtime').classList.toggle('fc',f.fc);$('map').classList.toggle('fc',f.fc);
 }
 function showMap(){
   if(!window.L)return;
@@ -185,6 +213,7 @@ function showMap(){
   if(me)me.remove();
   me=L.circleMarker([pos.lat,pos.lon],{radius:7,color:'#fff',weight:3,fillColor:'#e4002b',fillOpacity:1}).addTo(map);
   layers.forEach(l=>l.remove());
+  frames=rv.frames.map(f=>({time:f.time,fc:false}));
   layers=rv.frames.map(f=>L.tileLayer(rv.host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:0,maxNativeZoom:7,maxZoom:12,zIndex:5}).addTo(map));
   $('rng').max=layers.length-1;
   showFrame(layers.length-1);
