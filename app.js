@@ -200,7 +200,7 @@ function showFrame(i){
   if(!layers.length)return;
   layers[cur]&&layers[cur].setOpacity(0);cur=i;
   const f=frames[i];layers[i].setOpacity(f.fc?0.85:0.75);$('rng').value=i;
-  $('rtime').textContent=hm(new Date(f.time*1000))+(f.fc?' prévision':'');
+  $('rtime').textContent=hm(new Date(f.time*1000));
   $('rtime').classList.toggle('fc',f.fc);$('map').classList.toggle('fc',f.fc);
 }
 function showMap(){
