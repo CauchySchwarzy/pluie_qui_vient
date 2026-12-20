@@ -250,7 +250,7 @@ function draw(d,m){
 
 function locate(){
   if(!navigator.geolocation){$('err').textContent='Géolocalisation indisponible : cherchez une ville.';return}
-  $('place').textContent='Recherche de votre position…';
+  if(!pos)$('place').textContent='Recherche de votre position…';
   navigator.geolocation.getCurrentPosition(p=>{
     pos={lat:p.coords.latitude.toFixed(2),lon:p.coords.longitude.toFixed(2),name:'Votre position'};save(pos);load();
   },()=>{$('err').textContent='Position refusée ou introuvable : cherchez une ville.';if(!pos)$('place').textContent='Position inconnue'},{timeout:10000,maximumAge:300000});
