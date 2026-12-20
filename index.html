@@ -6,9 +6,12 @@
 <title>Pluie à venir</title>
 <meta name="description" content="Pluie quart d'heure par quart d'heure puis heure par heure, température et vent, à l'endroit où vous êtes.">
 <meta name="theme-color" content="#123a5c">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pluie">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123a5c'/%3E%3Cpath d='M32 10C24 24 18 32 18 40a14 14 0 0 0 28 0c0-8-6-16-14-30z' fill='%234aa3ff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
@@ -341,6 +344,7 @@ pos=saved();
 if(pos)load();
 if(!pos||pos.name==='Votre position')locate();
 setInterval(load,600000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
