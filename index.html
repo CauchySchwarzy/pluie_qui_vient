@@ -32,8 +32,20 @@ section{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16p
 h2{font-size:18px;margin:0 0 2px}
 .lead{font-size:clamp(19px,4.5vw,24px);font-weight:600;margin:0 0 14px;line-height:1.25}
 .note{color:var(--sub);font-size:14px;margin:8px 0 0}
-.syn{display:grid;grid-template-columns:3.9em repeat(8,minmax(0,1fr));column-gap:4px;align-items:center}
-.syn .sl{font-size:13px;color:var(--sub)}
+.syn{display:grid;grid-template-columns:26px repeat(8,minmax(0,1fr));column-gap:4px;align-items:center}
+.syn .sl{display:grid;place-items:center}
+.bd{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1;vertical-align:middle}
+#qd .bd,.exp p .bd{width:19px;height:19px;font-size:11px;margin:-3px 1px 0}
+.bd.m{background:#e0782a}.bd.r{background:#13997a}
+details.exp{margin-top:12px}
+details.exp summary,.fold{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--dry);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;list-style:none;border:0}
+details.exp summary::-webkit-details-marker{display:none}
+details.exp summary::after{content:'▾'}
+details.exp[open] summary::after{content:'▴'}
+details.exp summary:focus-visible,.fold:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.exp>div{padding-top:4px}
+.exp p{margin:10px 0 0;font-size:15px;color:var(--ink)}
+.fold{margin-top:12px}
 .col{background:none;border:0;padding:0;min-height:0;border-radius:6px 6px 0 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:150px;color:var(--ink);cursor:pointer}
 .col.on{background:var(--dry)}
 .col .pc{font-size:13px;font-weight:600;text-align:center;line-height:1.6}
@@ -109,14 +121,23 @@ footer a{color:inherit}
     <p class="lead" id="now">—</p>
     <div class="syn" id="syn"></div>
     <p id="qd"></p>
-    <div class="leg">
-      <span><i style="--c:#8cc8ff"></i>faible</span><span><i style="--c:#1f7ae0"></i>modérée</span><span><i style="--c:#0b3f8f"></i>forte</span><span><i style="--c:#7a3fd0"></i>très forte</span><span><i class="x"></i>sources en désaccord</span>
-    </div>
     <div class="radar" style="margin-top:16px">
       <b>Radar</b><p id="rad">Lecture du radar…</p>
       <b>Fiabilité</b><p id="conf">—</p>
     </div>
-    <p class="note">Hauteur des barres : probabilité de pluie par quart d'heure, qui combine le modèle Météo-France et la prévision radar. Le radar compte davantage dans la première heure, le modèle ensuite. Quand les deux sont d'accord, la probabilité va vers 0 ou 100 % ; quand ils divergent, elle reste au milieu et la barre est hachurée. Couleur : intensité de la pluie prévue. Touchez une barre pour le détail. Points : ce que prévoit chaque source (plein = pluie, vide = sec, – = pas de prévision radar au-delà de 1 h 30).</p>
+    <details class="exp">
+      <summary>Comment lire le graphique</summary>
+      <div>
+        <p><b>Hauteur et chiffre des barres :</b> probabilité de pluie par quart d'heure, qui combine les deux sources. Le radar compte davantage dans la première heure, le modèle ensuite. Quand les deux sont d'accord, la probabilité va vers 0 ou 100 % ; quand elles divergent, elle reste au milieu et la barre est hachurée. Touchez une barre pour le détail.</p>
+        <p><span class="bd m">M</span> Modèle Météo-France AROME : pluie prévue par quart d'heure.<br><span class="bd r">R</span> Prévision radar : la page mesure le déplacement de la pluie sur la dernière demi-heure d'images radar et le prolonge. Elle anticipe bien une pluie qui arrive, mal une averse qui se forme sur place.</p>
+        <p>Points : plein = pluie prévue, vide = sec, – = trop loin pour le radar (au-delà de 1 h 30).</p>
+        <p><b>Couleur : intensité de la pluie prévue</b></p>
+        <div class="leg">
+          <span><i style="--c:#8cc8ff"></i>faible (moins de 2,5 mm/h)</span><span><i style="--c:#1f7ae0"></i>modérée (2,5 à 7,5 mm/h)</span><span><i style="--c:#0b3f8f"></i>forte (7,5 à 30 mm/h)</span><span><i style="--c:#7a3fd0"></i>très forte, orage</span><span><i class="x"></i>sources en désaccord</span>
+        </div>
+        <button type="button" class="fold">Replier ▴</button>
+      </div>
+    </details>
   </section>
   <section>
     <h2>Radar des 2 dernières heures</h2>
@@ -132,7 +153,15 @@ footer a{color:inherit}
     <h2>Les 24 prochaines heures</h2>
     <p class="lead" id="day">—</p>
     <div id="hours"></div>
-    <p class="note">Barre et pourcentage : risque qu'il pleuve dans l'heure. Chiffre suivant : quantité attendue sur l'heure, en millimètres (moyenne des 3 modèles ; 1 mm = 1 litre par m² ; moins de 0,5 mm = quelques gouttes, plus de 2 mm = pluie franche). Accord : combien des 3 modèles (Météo-France, allemand DWD, européen ECMWF) prévoient de la pluie à cette heure : 3/3 = prévision solide, 1/3 = incertaine. Vent en km/h, la flèche indique où il souffle ; en rouge, rafales de plus de 50 km/h.</p>
+    <details class="exp">
+      <summary>Comment lire le tableau</summary>
+      <div>
+        <p><b>Risque · mm :</b> la barre et le pourcentage donnent le risque qu'il pleuve dans l'heure ; le chiffre suivant, la quantité attendue sur l'heure en millimètres (moyenne des 3 modèles). 1 mm = 1 litre par m² ; moins de 0,5 mm = quelques gouttes, plus de 2 mm = pluie franche.</p>
+        <p><b>Accord :</b> combien des 3 modèles (Météo-France, allemand DWD, européen ECMWF) prévoient de la pluie à cette heure. 3/3 = prévision solide, 1/3 = incertaine.</p>
+        <p><b>Vent :</b> vitesse en km/h ; la flèche indique où il souffle. En rouge : rafales de plus de 50 km/h.</p>
+        <button type="button" class="fold">Replier ▴</button>
+      </div>
+    </details>
   </section>
   <p class="note" id="upd"></p>
 </main>

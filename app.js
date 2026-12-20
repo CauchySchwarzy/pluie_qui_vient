@@ -144,8 +144,8 @@ function synth(){
   const col=c=>c>=0?CLS[c][1]:'#9db3c6';
   let h='<div class="sl"></div>'+S.map((x,i)=>'<button type="button" class="col'+(i===sel?' on':'')+'" data-i="'+i+'" aria-label="'+hm(x.t)+' : '+pct(x)+'"><span class="pc">'+(x.p>=0.05?Math.round(x.p*100):'0')+'</span><span class="bw"><i class="'+(x.agree===false?'x':'')+'" style="--c:'+col(x.c)+';height:'+Math.max(2,x.p*100).toFixed(0)+'%"></i></span></button>').join('');
   h+='<div class="sl"></div>'+S.map((x,i)=>'<div class="tk">'+(i%2?'':hm(x.t))+'</div>').join('');
-  h+='<div class="sl">Modèle</div>'+S.map(x=>'<div class="dt"><i class="'+(x.wm?'y':'')+'" style="--c:'+col(x.cm)+'"></i></div>').join('');
-  h+='<div class="sl">Radar</div>'+S.map(x=>x.ra?'<div class="dt"><i class="'+(x.ra.p>=0.4?'y':'')+'" style="--c:'+col(x.cr)+'"></i></div>':'<div class="dt">–</div>').join('');
+  h+='<div class="sl"><b class="bd m" title="Modèle Météo-France">M</b></div>'+S.map(x=>'<div class="dt"><i class="'+(x.wm?'y':'')+'" style="--c:'+col(x.cm)+'"></i></div>').join('');
+  h+='<div class="sl"><b class="bd r" title="Prévision radar">R</b></div>'+S.map(x=>x.ra?'<div class="dt"><i class="'+(x.ra.p>=0.4?'y':'')+'" style="--c:'+col(x.cr)+'"></i></div>':'<div class="dt">–</div>').join('');
   $('syn').innerHTML=h;
   detail();
   // fiabilité : accord des deux sources sur les quarts d'heure couverts par le radar
@@ -161,10 +161,11 @@ function synth(){
 function detail(){
   const x=S[sel];if(!x)return;
   let t=hm(x.t)+' – '+hm(new Date(x.t.getTime()+9e5))+' : '+Math.round(x.p*100)+' % de risque'+(x.c>=0&&x.p>=0.3?', pluie '+CLS[x.c][0]:'')+'. ';
-  t+='Modèle : '+(x.wm?mm(x.mm)+' mm':'sec')+'. Radar : '+(x.ra?(x.ra.p>=0.4?'pluie ('+Math.round(x.ra.p*100)+' %)':'sec ('+Math.round(x.ra.p*100)+' %)'):lastR?'trop loin pour le radar':'indisponible')+'. ';
+  t+='<span class="bd m">M</span> '+(x.wm?mm(x.mm)+' mm':'sec')+' · <span class="bd r">R</span> '+(x.ra?(x.ra.p>=0.4?'pluie ('+Math.round(x.ra.p*100)+' %)':'sec ('+Math.round(x.ra.p*100)+' %)'):lastR?'trop loin pour le radar':'indisponible')+'. ';
   if(x.agree===true)t+='Les deux concordent.';else if(x.agree===false)t+='Les deux divergent : moins sûr.';
-  $('qd').textContent=t;
+  $('qd').innerHTML=t; // uniquement des nombres et textes fixes
 }
+for(const b of document.querySelectorAll('.fold'))b.addEventListener('click',()=>{const d=b.closest('details');d.open=false;d.scrollIntoView({block:'nearest',behavior:'smooth'});d.querySelector('summary').focus({preventScroll:true})});
 $('syn').addEventListener('click',e=>{const b=e.target.closest('.col');if(!b)return;sel=+b.dataset.i;
   for(const c of $('syn').querySelectorAll('.col'))c.classList.toggle('on',c===b);detail()});
 
