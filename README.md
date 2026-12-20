@@ -11,3 +11,10 @@ Application web (une page) qui annonce la pluie à venir là où l'on se trouve 
 Gratuit, sans compte ni clé : Open-Meteo, RainViewer, OpenStreetMap, Leaflet.
 
 Utilisation : ouvrir https://cauchyschwarzy.github.io/pluie_qui_vient/ sur le téléphone, accepter la localisation, puis « Ajouter à l'écran d'accueil ».
+
+## Sécurité et confidentialité
+
+- Aucun compte, aucun serveur, aucune clé : la page est statique (GitHub Pages, HTTPS).
+- La position est arrondie à ~1 km avant d'être envoyée à Open-Meteo ; RainViewer et OpenStreetMap ne reçoivent que les tuiles de carte demandées. La dernière position est gardée uniquement sur le téléphone (stockage local du navigateur).
+- Tout le code est hébergé ici (Leaflet 1.9.4 et la police Archivo, licence OFL, dans `lib/`) : aucun script tiers.
+- Une politique de sécurité (CSP) limite la page à ses propres fichiers et aux services météo, radar et carte.
