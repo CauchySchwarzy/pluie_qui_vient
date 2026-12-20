@@ -58,7 +58,7 @@ h2{font-size:18px;margin:0 0 2px}
 .track i{position:absolute;inset:0 6px;font-style:normal;font-size:13px;line-height:22px;color:var(--ink);white-space:nowrap}
 .ag{text-align:center;font-size:13px;color:var(--sub)}.ag.y{color:var(--ink);font-weight:600}
 .tp{text-align:right;font-weight:600}
-.wd{text-align:right;white-space:nowrap}.wd s{text-decoration:none;display:inline-block;color:var(--sub)}
+.wd{text-align:right;white-space:nowrap}.wd s{text-decoration:none;display:inline-block;width:1em;text-align:center;margin-left:3px;color:var(--sub)}
 .wd.g{color:#c0392b;font-weight:600}
 .ctl{display:flex;gap:8px;margin-top:16px}
 .ctl>button{flex:none;padding:0 14px}
@@ -132,7 +132,7 @@ footer a{color:inherit}
     <h2>Les 24 prochaines heures</h2>
     <p class="lead" id="day">—</p>
     <div id="hours"></div>
-    <p class="note">Barre : probabilité de pluie, avec la quantité attendue sur l'heure. Accord : combien des 3 modèles (Météo-France, allemand DWD, européen ECMWF) prévoient de la pluie à cette heure : 3/3 = prévision solide, 1/3 = incertaine. Vent en km/h, la flèche indique où il souffle ; en rouge, rafales de plus de 50 km/h.</p>
+    <p class="note">Barre et pourcentage : risque qu'il pleuve dans l'heure. Chiffre suivant : quantité attendue sur l'heure, en millimètres (moyenne des 3 modèles ; 1 mm = 1 litre par m² ; moins de 0,5 mm = quelques gouttes, plus de 2 mm = pluie franche). Accord : combien des 3 modèles (Météo-France, allemand DWD, européen ECMWF) prévoient de la pluie à cette heure : 3/3 = prévision solide, 1/3 = incertaine. Vent en km/h, la flèche indique où il souffle ; en rouge, rafales de plus de 50 km/h.</p>
   </section>
   <p class="note" id="upd"></p>
 </main>

@@ -209,34 +209,41 @@ function draw(d,m){
   lastQ=q;lastH=d.hourly;sel=null;synth();
 
   // accord des modèles, par heure
-  const agree={};
+  // et quantité moyenne des 3 modèles (plus fiable qu'un seul)
+  const agree={},avg={};
   if(m&&m.hourly){
     m.hourly.time.forEach((t,i)=>{
-      let n=0,y=0;
-      for(const k of MODELS){const v=m.hourly['precipitation_'+k]?.[i];if(v!=null){n++;if(v>=0.1)y++}}
-      if(n)agree[t]=[y,n];
+      let n=0,y=0,sum=0;
+      for(const k of MODELS){const v=m.hourly['precipitation_'+k]?.[i];if(v!=null){n++;sum+=+v||0;if(v>=0.1)y++}}
+      if(n){agree[t]=[y,n];avg[t]=sum/n}
     });
   }
+  const qty=v=>v<0.05?'0':v<0.1?'<0,1':mm(v);
 
-  const h=d.hourly,rows=['<div class="row hd"><span></span><span>Pluie (% · mm)</span><span class="ag">Accord</span><span class="tp">T°</span><span class="wd">Vent</span></div>'];
-  let lastDay='';const wet=[];
+  const h=d.hourly,rows=['<div class="row hd"><span></span><span>Risque · mm</span><span class="ag">Accord</span><span class="tp">T°</span><span class="wd">Vent</span></div>'];
+  let lastDay='',tot=0;const wet=[];
   h.time.forEach((t,i)=>{
     if(t+3600<=nowS||rows.length>30)return;
     const dt=new Date(t*1000);
     const day=dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
     if(day!==lastDay){if(lastDay)rows.push('<div class="row day">'+day.charAt(0).toUpperCase()+day.slice(1)+'</div>');lastDay=day}
-    const p=Math.round(+h.precipitation_probability[i]||0),v=+h.precipitation[i]||0,a=agree[t];
+    const p=Math.round(+h.precipitation_probability[i]||0),a=agree[t],v=t in avg?avg[t]:+h.precipitation[i]||0;
+    tot+=v;
     if(v>=0.2||p>=50)wet.push({t,v});
     const g=h.wind_gusts_10m[i];
     rows.push('<div class="row"><span class="t">'+dt.getHours()+' h</span>'+
-      '<div class="track"><div class="fill" style="width:'+p+'%;opacity:'+(0.3+p/140)+'"></div><i>'+p+' %'+(v>=0.1?' · '+mm(v):'')+'</i></div>'+
+      '<div class="track"><div class="fill" style="width:'+p+'%;opacity:'+(0.3+p/140)+'"></div><i>'+p+' % · '+qty(v)+'</i></div>'+
       '<span class="ag'+(a&&a[0]?' y':'')+'">'+(a?a[0]+'/'+a[1]:'–')+'</span>'+
       '<span class="tp">'+Math.round(h.temperature_2m[i])+'°</span>'+
       '<span class="wd'+(g>50?' g':'')+'" title="Rafales '+Math.round(g)+' km/h">'+Math.round(h.wind_speed_10m[i])+' '+arrow(h.wind_direction_10m[i])+'</span></div>');
   });
   $('hours').innerHTML=rows.join('');
-  const tot=wet.reduce((s,x)=>s+x.v,0);
-  $('day').textContent=wet.length?'Risque de pluie à partir de '+new Date(wet[0].t*1000).getHours()+' h (total prévu : '+mm(tot)+' mm).':'Pas de pluie significative prévue sur 24 h.';
+  let txt='Pas de pluie significative prévue sur 24 h.';
+  if(wet.length){
+    txt='Risque de pluie à partir de '+new Date(wet[0].t*1000).getHours()+' h';
+    txt+=tot<0.1?', mais quasiment sans quantité (quelques gouttes au plus).':tot<1?', en faible quantité (environ '+mm(tot)+' mm sur 24 h).':' (environ '+mm(tot)+' mm sur 24 h).';
+  }
+  $('day').textContent=txt;
 }
 
 function locate(){
